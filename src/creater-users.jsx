@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { useDispatch } from "react-redux";
-import { addUser } from "./service/slices/userSlice";
-import axiosInstance from "./api/axios";
+import { toast } from "react-toastify";
+import { useCreateUsersMutation } from "./services/userApi";
 
 export default function CreateUser() {
   const [formData, setFormData] = useState({
@@ -10,7 +9,8 @@ export default function CreateUser() {
     email: "",
     description: "",
   });
-  const dispatch = useDispatch();
+
+  const [createUsers, { isLoading }] = useCreateUsersMutation();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -19,12 +19,11 @@ export default function CreateUser() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const { data } = await axiosInstance.post("/create", formData);
-      localStorage.setItem("accessToken", data.token);
-      dispatch(addUser(data.user));
-      alert("User created successfully!");
-    } catch (err) {
-      alert(err.response?.data?.message || "Error creating user");
+      const res = await createUsers(formData).unwrap();
+      localStorage.setItem("accessToken", res.token);
+      toast.success(res.message);
+    } catch (error) {
+      console.log(error);
     }
   };
 
@@ -72,10 +71,11 @@ export default function CreateUser() {
             required
           />
           <button
+            disabled={isLoading}
             type="submit"
             className="w-full py-2 rounded-lg bg-gray-800 text-white font-semibold hover:bg-gray-700 transition"
           >
-            Create
+            {isLoading ? "creating..." : "Create"}
           </button>
         </form>
       </div>

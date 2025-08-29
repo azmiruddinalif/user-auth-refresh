@@ -1,81 +1,51 @@
-import { useState, useEffect } from "react";
-import axiosInstance from "./api/axios";
-import { useDispatch } from "react-redux";
-import { deleteUser, editUser } from "./service/slices/userSlice";
+import { useState } from "react";
+import { toast } from "react-toastify";
+import { useGetUsersQuery, useUpdateUsersMutation } from "./services/userApi";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 
 export default function Users() {
-  const dispatch = useDispatch();
-
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-
+  const { data, error, isLoading } = useGetUsersQuery();
+  const [updateUsers] = useUpdateUsersMutation();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteUserId, setDeleteUserId] = useState(null);
 
   const [showEditModal, setShowEditModal] = useState(false);
   const [editUserData, setEditUserData] = useState({
-    _id: "",
+    _id: null,
     firstName: "",
     lastName: "",
     email: "",
     description: "",
   });
 
-  // Fetch users from API
-  const fetchUsers = async () => {
-    try {
-      const res = await axiosInstance.get("/users"); // replace with your API endpoint
-      setUsers(res.data.users);
-      setLoading(false);
-    } catch (err) {
-      console.log(err);
-      setLoading(false);
-    }
-  };
+  // const handleDelete = async (id) => {
+  //   try {
+  //     await axiosInstance.delete(`/delete/${id}`);
+  //     setUsersdata(usersdata.filter((u) => u._id !== id));
+  //     setShowDeleteModal(false);
+  //     toast.success("user deleted successfullu");
+  //   } catch (error) {
+  //     console.log(error);
+  //   }
+  // };
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  // Delete user
-  const handleDelete = async (id) => {
-    try {
-      await axiosInstance.delete(`/delete/${id}`);
-      dispatch(deleteUser(id));
-      setUsers(users.filter((u) => u._id !== id));
-      setShowDeleteModal(false);
-      alert("User deleted successfully!");
-    } catch (err) {
-      alert(err.response?.data?.message || "Error deleting user");
-    }
-  };
-
-  // Update user
   const handleEditSubmit = async () => {
     try {
-      const res = await axiosInstance.put(
-        `/update/${editUserData._id}`,
-        editUserData
-      );
-      dispatch(editUser(res.data.user));
-      setUsers(
-        users.map((u) => (u._id === res.data.user._id ? res.data.user : u))
-      ); // update local state
+      await updateUsers({ id: editUserData._id, ...editUserData });
       setShowEditModal(false);
-      alert("User updated successfully!");
-    } catch (err) {
-      alert(err.response?.data?.message || "Error updating user");
+      toast.success("user updated successfullu");
+    } catch (error) {
+      console.log(error);
     }
   };
 
-  if (loading) return <p className="p-6">Loading users...</p>;
+  if (isLoading) return <p> loading...</p>;
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <h2 className="text-2xl font-semibold text-gray-800 mb-6">Users</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-        {users.map((user) => (
+        {data?.users?.map((user) => (
           <div
             key={user._id}
             className="p-4 bg-white rounded-lg shadow flex flex-col justify-between"
@@ -90,7 +60,7 @@ export default function Users() {
             <div className="flex gap-2 mt-4 justify-end">
               <FiTrash2
                 onClick={() => {
-                  setDeleteUserId(user._id);
+                  setDeleteUserId(user?._id);
                   setShowDeleteModal(true);
                 }}
                 className="cursor-pointer text-red-500 hover:text-red-600 transition text-xl"
@@ -120,12 +90,12 @@ export default function Users() {
               >
                 Cancel
               </button>
-              <button
+              {/* <button
                 onClick={() => handleDelete(deleteUserId)}
                 className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
               >
                 Delete
-              </button>
+              </button> */}
             </div>
           </div>
         </div>
