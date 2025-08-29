@@ -1,81 +1,52 @@
-import { useState, useEffect } from "react";
-import axiosInstance from "./api/axios";
-import { useDispatch } from "react-redux";
-import { deleteUser, editUser } from "./service/slices/userSlice";
+import { useState } from "react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 
-export default function Users() {
-  const dispatch = useDispatch();
+import { toast } from "react-toastify";
+import {
+  useDeleteUserMutation,
+  useGetUsersQuery,
+  useUpdateUserMutation,
+} from "./services/userApi";
 
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function Users() {
+  const { data, error, isLoading } = useGetUsersQuery();
+  const [deleteUser] = useDeleteUserMutation();
+  const [updateUser] = useUpdateUserMutation();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteUserId, setDeleteUserId] = useState(null);
 
   const [showEditModal, setShowEditModal] = useState(false);
-  const [editUserData, setEditUserData] = useState({
-    _id: "",
-    firstName: "",
-    lastName: "",
-    email: "",
-    description: "",
-  });
+  const [editUserData, setEditUserData] = useState({});
 
-  // Fetch users from API
-  const fetchUsers = async () => {
-    try {
-      const res = await axiosInstance.get("/users"); // replace with your API endpoint
-      setUsers(res.data.users);
-      setLoading(false);
-    } catch (err) {
-      console.log(err);
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  // Delete user
   const handleDelete = async (id) => {
     try {
-      await axiosInstance.delete(`/delete/${id}`);
-      dispatch(deleteUser(id));
-      setUsers(users.filter((u) => u._id !== id));
+      await deleteUser(id).unwrap();
+      toast.success("User deleted successfully");
       setShowDeleteModal(false);
-      alert("User deleted successfully!");
-    } catch (err) {
-      alert(err.response?.data?.message || "Error deleting user");
+    } catch (error) {
+      toast.error("Failed to delete user");
     }
   };
 
-  // Update user
   const handleEditSubmit = async () => {
     try {
-      const res = await axiosInstance.put(
-        `/update/${editUserData._id}`,
-        editUserData
-      );
-      dispatch(editUser(res.data.user));
-      setUsers(
-        users.map((u) => (u._id === res.data.user._id ? res.data.user : u))
-      ); // update local state
+      await updateUser({ id: editUserData._id, ...editUserData }).unwrap();
       setShowEditModal(false);
-      alert("User updated successfully!");
-    } catch (err) {
-      alert(err.response?.data?.message || "Error updating user");
+      toast.success("User updated successfully");
+    } catch (error) {
+      toast.error("Failed to update user");
     }
   };
 
-  if (loading) return <p className="p-6">Loading users...</p>;
+  if (isLoading) return <p>Loading...</p>;
+  if (error) return <p>Error loading users</p>;
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <h2 className="text-2xl font-semibold text-gray-800 mb-6">Users</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-        {users.map((user) => (
+        {data.users.map((user) => (
           <div
             key={user._id}
             className="p-4 bg-white rounded-lg shadow flex flex-col justify-between"
@@ -109,20 +80,20 @@ export default function Users() {
 
       {/* Delete Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-white/20 backdrop-blur-md transition-opacity duration-300">
-          <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-lg transform scale-95 animate-scaleIn">
+        <div className="fixed inset-0 flex items-center justify-center bg-white/20 backdrop-blur-md">
+          <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-lg">
             <h3 className="text-lg font-semibold mb-4">Confirm Delete</h3>
             <p className="mb-6">Are you sure you want to delete this user?</p>
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setShowDeleteModal(false)}
-                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 transition"
+                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleDelete(deleteUserId)}
-                className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
+                className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
               >
                 Delete
               </button>
@@ -133,8 +104,8 @@ export default function Users() {
 
       {/* Edit Modal */}
       {showEditModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-white/20 backdrop-blur-md transition-opacity duration-300">
-          <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-lg transform scale-95 animate-scaleIn">
+        <div className="fixed inset-0 flex items-center justify-center bg-white/20 backdrop-blur-md">
+          <div className="bg-white rounded-lg p-6 w-full max-w-sm shadow-lg">
             <h3 className="text-lg font-semibold mb-4">Edit User</h3>
             <div className="space-y-4">
               <input
@@ -147,7 +118,7 @@ export default function Users() {
                   })
                 }
                 placeholder="First Name"
-                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-200"
+                className="w-full px-4 py-2 rounded-lg border border-gray-300"
               />
               <input
                 type="text"
@@ -156,7 +127,7 @@ export default function Users() {
                   setEditUserData({ ...editUserData, lastName: e.target.value })
                 }
                 placeholder="Last Name"
-                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-200"
+                className="w-full px-4 py-2 rounded-lg border border-gray-300"
               />
               <input
                 type="email"
@@ -165,7 +136,7 @@ export default function Users() {
                   setEditUserData({ ...editUserData, email: e.target.value })
                 }
                 placeholder="Email"
-                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-200"
+                className="w-full px-4 py-2 rounded-lg border border-gray-300"
               />
               <textarea
                 value={editUserData.description}
@@ -176,20 +147,20 @@ export default function Users() {
                   })
                 }
                 placeholder="Description"
-                className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-200 resize-none"
                 rows={3}
+                className="w-full px-4 py-2 rounded-lg border border-gray-300 resize-none"
               />
             </div>
             <div className="flex justify-end gap-2 mt-6">
               <button
                 onClick={() => setShowEditModal(false)}
-                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 transition"
+                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
               >
                 Cancel
               </button>
               <button
                 onClick={handleEditSubmit}
-                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
               >
                 Update
               </button>
